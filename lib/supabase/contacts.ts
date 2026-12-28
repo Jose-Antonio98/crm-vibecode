@@ -49,6 +49,8 @@ export interface DbContact {
   email: string | null;
   /** Telefone do contato. */
   phone: string | null;
+  /** Número de WhatsApp confirmado em formato internacional. */
+  whatsapp_phone: string | null;
   /** Cargo/função do contato. */
   role: string | null;
   /** Nome da empresa (texto livre, deprecado). */
@@ -119,6 +121,7 @@ const transformContact = (db: DbContact): Contact => ({
   name: db.name,
   email: db.email || '',
   phone: normalizePhoneE164(db.phone),
+  whatsappPhone: normalizePhoneE164(db.whatsapp_phone) || undefined,
   role: db.role || '',
   clientCompanyId: db.client_company_id || undefined,
   companyId: db.client_company_id || '', // @deprecated - backwards compatibility
@@ -166,6 +169,10 @@ const transformContactToDb = (contact: Partial<Contact>): Partial<DbContact> => 
   if (contact.phone !== undefined) {
     const e164 = normalizePhoneE164(contact.phone);
     db.phone = e164 ? e164 : null;
+  }
+  if (contact.whatsappPhone !== undefined) {
+    const e164 = normalizePhoneE164(contact.whatsappPhone);
+    db.whatsapp_phone = e164 ? e164 : null;
   }
   if (contact.role !== undefined) db.role = contact.role || null;
   // Support both new clientCompanyId and deprecated companyId
