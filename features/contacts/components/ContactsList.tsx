@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Mail, Phone, Plus, Calendar, Pencil, Trash2, Globe, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown, GitMerge, Users } from 'lucide-react';
+import { Building2, Mail, Phone, Plus, Calendar, Pencil, Trash2, Globe, MoreHorizontal, ArrowUpDown, ArrowUp, ArrowDown, GitMerge, Users, MessageCircle } from 'lucide-react';
 import { Contact, Company, ContactSortableColumn } from '@/types';
 import { StageBadge } from './ContactsStageTabs';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -286,6 +286,18 @@ export const ContactsList: React.FC<ContactsListProps> = ({
                                             <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400 text-xs">
                                                 <Phone size={12} /> {contact.phone || '---'}
                                             </div>
+                                            {contact.whatsappPhone && (
+                                                <a
+                                                    href={`https://wa.me/${contact.whatsappPhone.replace(/\\D/g, '')}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label={`Abrir WhatsApp de ${contact.name}`}
+                                                    title="Abrir conversa no WhatsApp"
+                                                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                                                >
+                                                    <MessageCircle size={12} /> WhatsApp
+                                                </a>
+                                            )}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
