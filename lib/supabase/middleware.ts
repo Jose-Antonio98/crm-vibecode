@@ -93,7 +93,7 @@ export async function updateSession(request: NextRequest) {
 
     try {
         const { data: initData, error: initError } = await supabase.rpc('is_instance_initialized')
-        if (!initError && initData === false && !isSetupRoute && !isInstallRoute) {
+        if (!isApiRoute && !initError && initData === false && !isSetupRoute && !isInstallRoute) {
             const url = request.nextUrl.clone()
             url.pathname = '/setup'
             return NextResponse.redirect(url)
