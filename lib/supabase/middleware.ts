@@ -8,17 +8,6 @@ import { NextResponse, type NextRequest } from 'next/server'
  * @returns {Promise<NextResponse<unknown>>} Retorna um valor do tipo `Promise<NextResponse<unknown>>`.
  */
 export async function updateSession(request: NextRequest) {
-    // NOTE: Apesar do nome do arquivo, esta função é consumida pelo `proxy.ts` (Next 16+).
-    // O Next renomeou a convenção de `middleware.ts` -> `proxy.ts`.
-    // Doc: https://nextjs.org/docs/app/api-reference/file-conventions/proxy
-    //
-    // Importante: o Proxy NÃO deve interferir em `/api/*`.
-    // Route Handlers devem responder com 401/403 quando necessário.
-    // Se redirecionarmos `/api/*` para `/login`, quebramos `fetch`/SDKs.
-    if (request.nextUrl.pathname.startsWith('/api')) {
-        return NextResponse.next({ request })
-    }
-
     // Check if Supabase is properly configured
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     // Prefer new publishable key format, fallback to legacy anon key
@@ -67,6 +56,33 @@ export async function updateSession(request: NextRequest) {
     } = await supabase.auth.getUser()
 
     // ---------------------------------------------------------------------
+    // Demo read-only guard: blocks Route Handler writes and Server Actions.
+    // Database RLS + triggers remain the enforcement boundary for direct
+    // Supabase requests from the browser.
+    // ---------------------------------------------------------------------
+    const isApiRoute = request.nextUrl.pathname.startsWith('/api/')
+    if (user && request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS') {
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .maybeSingle()
+
+        if (profile?.role === 'visitante') {
+            if (isApiRoute) {
+                return NextResponse.json(
+                    { error: 'Acesso de demonstração: esta conta permite apenas consultas.' },
+                    { status: 403 }
+                )
+            }
+            return new NextResponse('Acesso de demonstração: esta conta permite apenas consultas.', {
+                status: 403,
+                headers: { 'content-type': 'text/plain; charset=utf-8' },
+            })
+        }
+    }
+
+    // ---------------------------------------------------------------------
     // Setup guard: se a instância não foi inicializada, forçar /setup
     // ---------------------------------------------------------------------
     // Observação: is_instance_initialized() está com GRANT para anon/authenticated.
@@ -90,14 +106,14 @@ export async function updateSession(request: NextRequest) {
     const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/auth')
     const isPublicRoute = pathname === '/' || pathname.startsWith('/join') || isSetupRoute || isInstallRoute
 
-    if (!user && !isAuthRoute && !isPublicRoute) {
+    if (!isApiRoute && !user && !isAuthRoute && !isPublicRoute) {
         const url = request.nextUrl.clone()
         url.pathname = '/login'
         return NextResponse.redirect(url)
     }
 
     // Redirect authenticated users away from login
-    if (user && isAuthRoute) {
+    if (!isApiRoute && user && isAuthRoute) {
         const url = request.nextUrl.clone()
         url.pathname = '/dashboard'
         return NextResponse.redirect(url)
