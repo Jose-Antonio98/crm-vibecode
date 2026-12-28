@@ -24,7 +24,7 @@ export function NavigationRail({ onOpenMore }: NavigationRailProps) {
     let active = true;
     const load = async () => {
       const { data } = await supabase
-        .from('organization_settings')
+        .from('organization_branding')
         .select('logo_url')
         .eq('organization_id', organizationId)
         .maybeSingle();
