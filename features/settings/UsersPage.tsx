@@ -272,6 +272,7 @@ export const UsersPage: React.FC = () => {
 
     const admins = users.filter(u => u.role === 'admin');
     const vendedores = users.filter(u => u.role === 'vendedor');
+    const visitantes = users.filter(u => u.role === 'visitante');
 
     return (
         <div className="max-w-4xl mx-auto pb-10">
@@ -283,7 +284,7 @@ export const UsersPage: React.FC = () => {
                             Sua Equipe
                         </h1>
                         <p className="text-slate-500 dark:text-slate-400 mt-2 text-lg">
-                            {users.length} {users.length === 1 ? 'membro' : 'membros'} • {admins.length} admin{admins.length !== 1 && 's'}, {vendedores.length} vendedor{vendedores.length !== 1 && 'es'}
+                            {users.length} {users.length === 1 ? 'membro' : 'membros'} • {admins.length} admin{admins.length !== 1 && 's'}, {vendedores.length} vendedor{vendedores.length !== 1 && 'es'}, {visitantes.length} visitante{visitantes.length !== 1 && 's'}
                         </p>
                     </div>
                     <button
@@ -348,6 +349,11 @@ export const UsersPage: React.FC = () => {
                                                 <>
                                                     <Crown className="h-3.5 w-3.5" />
                                                     Administrador
+                                                </>
+                                            ) : user.role === 'visitante' ? (
+                                                <>
+                                                    <span aria-hidden="true">◉</span>
+                                                    Visitante (somente leitura)
                                                 </>
                                             ) : (
                                                 <>
@@ -507,7 +513,7 @@ export const UsersPage: React.FC = () => {
                                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">
                                         Cargo
                                     </label>
-                                    <div className="grid grid-cols-2 gap-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                         <button
                                             type="button"
                                             onClick={() => setNewUserRole('vendedor')}
@@ -524,6 +530,25 @@ export const UsersPage: React.FC = () => {
                                             </div>
                                             {newUserRole === 'vendedor' && (
                                                 <div className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary-500" />
+                                            )}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setNewUserRole('visitante')}
+                                            className={`relative p-3 rounded-xl border-2 text-left transition-all ${newUserRole === 'visitante'
+                                                ? 'border-sky-500 bg-sky-50 dark:bg-sky-900/20'
+                                                : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                                                }`}
+                                        >
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <span className={`text-sm ${newUserRole === 'visitante' ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}`} aria-hidden="true">◉</span>
+                                                <span className={`font-medium text-sm ${newUserRole === 'visitante' ? 'text-sky-900 dark:text-sky-100' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                    Visitante
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400">Acesso de demonstração, sem alterações.</p>
+                                            {newUserRole === 'visitante' && (
+                                                <div className="absolute top-2 right-2 h-2 w-2 rounded-full bg-sky-500" />
                                             )}
                                         </button>
                                         <button

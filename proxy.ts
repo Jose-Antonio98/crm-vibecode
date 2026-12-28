@@ -15,8 +15,8 @@
  * - redirects de páginas protegidas para `/login`
  *
  * Importante:
- * - NÃO queremos interceptar `/api/*` aqui, porque Route Handlers já tratam auth
- *   e um redirect 307 para /login quebra clientes (ex: fetch do chat).
+ * - APIs também passam pelo Proxy para aplicar o bloqueio central de escrita
+ *   às contas de demonstração. Respostas de API não são redirecionadas para /login.
  */
 
 import { type NextRequest } from 'next/server'
@@ -42,6 +42,6 @@ export const config = {
          * - arquivos de metadata (manifest, sitemap, robots)
          * - assets (imagens)
          */
-        '/((?!api|_next/static|_next/image|_next/data|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+        '/((?!_next/static|_next/image|_next/data|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
     ],
 }

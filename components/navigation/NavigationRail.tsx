@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { PRIMARY_NAV, SECONDARY_NAV } from './navConfig';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePrefetchRoute } from '@/lib/query/hooks';
+import { useAuth } from '@/context/AuthContext';
+import { supabase } from '@/lib/supabase';
 
 export interface NavigationRailProps {
   /** Optional: used only if we want to keep "More" as a sheet trigger (mobile-like). */
@@ -14,6 +16,28 @@ export interface NavigationRailProps {
 export function NavigationRail({ onOpenMore }: NavigationRailProps) {
   const pathname = usePathname();
   const prefetch = usePrefetchRoute();
+  const { organizationId } = useAuth();
+  const [brandLogo, setBrandLogo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase || !organizationId) return;
+    let active = true;
+    const load = async () => {
+      const { data } = await supabase
+        .from('organization_branding')
+        .select('logo_url')
+        .eq('organization_id', organizationId)
+        .maybeSingle();
+      if (active) setBrandLogo(data?.logo_url || null);
+    };
+    void load();
+    const refresh = () => { void load(); };
+    window.addEventListener('organization-branding-updated', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('organization-branding-updated', refresh);
+    };
+  }, [organizationId]);
 
   const isHrefActive = (href: string) =>
     pathname === href ||
@@ -31,8 +55,8 @@ export function NavigationRail({ onOpenMore }: NavigationRailProps) {
       )}
     >
       <div className="flex flex-col items-center gap-2 py-4">
-        <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-primary-500/20">
-          N
+        <div className="w-10 h-10 overflow-hidden rounded-xl bg-white/90 flex items-center justify-center shadow-lg shadow-primary-500/20">
+          {brandLogo ? <img src={brandLogo} alt="Logo da organização" className="h-full w-full object-contain" /> : <span className="h-full w-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white font-bold text-lg">N</span>}
         </div>
       </div>
 
