@@ -122,6 +122,15 @@ vi.mock('@/features/activities/components/ActivityRow', () => ({
   ActivityRow: () => null,
 }));
 
+vi.mock('@/features/inbox/hooks/useDealNotes', () => ({
+  useDealNotes: () => ({
+    notes: [],
+    createNote: { mutateAsync: vi.fn(), isPending: false },
+    updateNote: { mutateAsync: vi.fn() },
+    deleteNote: { mutateAsync: vi.fn() },
+  }),
+}));
+
 vi.mock('@/lib/ai/tasksClient', () => ({
   analyzeLead: vi.fn(),
   generateEmailDraft: vi.fn(),
