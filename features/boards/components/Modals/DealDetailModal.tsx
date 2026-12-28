@@ -222,7 +222,11 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
   // Performance: filter deal activities once per deal change (avoid filtering inside render).
   const dealActivities = useMemo(() => {
     if (!deal) return [] as Activity[];
-    return activities.filter((a) => a.dealId === deal.id);
+    // Legacy notes were previously stored as completed NOTE activities.
+    // Notes now live in deal_notes and must not be rendered as activities.
+    return activities.filter(
+      (a) => a.dealId === deal.id && String(a.type).toUpperCase() !== 'NOTE'
+    );
   }, [activities, deal]);
 
   if (!isOpen || !deal) return null;
@@ -645,71 +649,66 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
                   <h3 className="text-xs font-bold text-slate-400 uppercase mb-2 flex items-center gap-2">
                     <User size={14} /> Contato Principal
                   </h3>
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-bold">
+                  <div className="flex flex-wrap items-start gap-3 min-w-0">
+                    <div className="w-8 h-8 shrink-0 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-bold">
                       {(deal.contactName || '?').charAt(0)}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-slate-900 dark:text-white font-medium text-sm flex items-center gap-2">
-                        {deal.contactName || 'Sem contato'}
+                    <div className="flex-1 basis-[140px] min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <p className="min-w-0 break-words text-slate-900 dark:text-white font-medium text-sm">
+                          {deal.contactName || 'Sem contato'}
+                        </p>
                         {contact?.stage &&
                           (() => {
                             const stage = lifecycleStageById.get(contact.stage);
                             if (!stage) return null;
-
-                            // Extract base color name (e.g. 'blue' from 'bg-blue-500')
-                            const colorClass = stage.color; // e.g. bg-blue-500
-                            // We need to construct text and ring classes dynamically or just use inline styles/safe list
-                            // For now, let's just use the background color provided and white text
-
                             return (
                               <span
-                                className={`text-[10px] font-black px-2 py-0.5 rounded shadow-sm uppercase tracking-wider flex items-center gap-1 text-white ${colorClass}`}
+                                className={`shrink-0 text-[10px] font-black px-2 py-0.5 rounded shadow-sm uppercase tracking-wider text-white ${stage.color}`}
                               >
                                 {stage.name}
                               </span>
                             );
                           })()}
-                      </p>
-                      <p className="text-slate-500 text-xs">{deal.contactEmail}</p>
+                      </div>
+                      <p className="text-slate-500 text-xs break-all">{deal.contactEmail}</p>
                     </div>
-                    {/* Send Message Button */}
-                    {contact?.phone && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          // Navigate to messaging with contact info for new conversation
-                          const params = new URLSearchParams({
-                            newConversation: 'true',
-                            contactId: contact.id,
-                            contactName: contact.name || '',
-                            contactPhone: contact.phone || '',
-                          });
-                          router.push(`/messaging?${params.toString()}`);
-                          onClose();
-                        }}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 hover:bg-green-100 dark:hover:bg-green-500/20 rounded-lg transition-colors"
-                        title="Enviar mensagem via WhatsApp"
-                      >
-                        <MessageSquare size={14} />
-                        <span className="hidden sm:inline">Mensagem</span>
-                      </button>
-                    )}
-                    {contact?.whatsappPhone && (
-                      <a
-                        href={`https://wa.me/${contact.whatsappPhone.replace(/\D/g, '')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 rounded-lg transition-colors"
-                        title="Abrir conversa direta no WhatsApp"
-                        aria-label={`Abrir WhatsApp de ${contact.name}`}
-                      >
-                        <MessageSquare size={14} />
-                        <span className="hidden sm:inline">Abrir WhatsApp</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
+                    <div className="w-full pl-11 flex flex-wrap items-center gap-2">
+                      {contact?.phone && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const params = new URLSearchParams({
+                              newConversation: 'true',
+                              contactId: contact.id,
+                              contactName: contact.name || '',
+                              contactPhone: contact.phone || '',
+                            });
+                            router.push(`/messaging?${params.toString()}`);
+                            onClose();
+                          }}
+                          className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 hover:bg-green-100 dark:hover:bg-green-500/20 rounded-lg transition-colors"
+                          title="Enviar mensagem via WhatsApp"
+                        >
+                          <MessageSquare size={14} />
+                          <span>Mensagem</span>
+                        </button>
+                      )}
+                      {contact?.whatsappPhone && (
+                        <a
+                          href={`https://wa.me/${contact.whatsappPhone.replace(/\D/g, '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 rounded-lg transition-colors"
+                          title="Abrir conversa direta no WhatsApp"
+                          aria-label={`Abrir WhatsApp de ${contact.name}`}
+                        >
+                          <MessageSquare size={14} />
+                          <span>Abrir WhatsApp</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>                </div>
 
                 <div className="pt-4 border-t border-slate-100 dark:border-white/5">
                   <h3 className="text-xs font-bold text-slate-400 uppercase mb-2">Detalhes</h3>
