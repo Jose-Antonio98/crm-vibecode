@@ -291,6 +291,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     <div className="flex h-screen overflow-hidden bg-surface-bg bg-dots">
       {/* Skip Link for keyboard users */}
       <SkipLink targetId="main-content" />
+      {profile?.role === 'visitante' && (
+        <div className="fixed top-0 left-0 right-0 z-[100] border-b border-sky-200 bg-sky-50 px-4 py-2 text-center text-xs font-semibold text-sky-800 dark:border-sky-900/60 dark:bg-sky-950 dark:text-sky-200" role="status">
+          Modo demonstração — acesso somente para visualização
+        </div>
+      )}
 
       {/* Tablet rail (shows full icon set; no "More" sheet needed) */}
       {isTablet ? <NavigationRail /> : null}
