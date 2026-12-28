@@ -26,6 +26,7 @@ import { Activity, DealView } from '@/types';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { useResponsiveMode } from '@/hooks/useResponsiveMode';
 import { DealSheet } from '../DealSheet';
+import { useDealNotes } from '@/features/inbox/hooks/useDealNotes';
 import {
   analyzeLead,
   generateEmailDraft,
@@ -132,6 +133,7 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
 
   const deal = dealId ? dealsById.get(dealId) : undefined;
   const contact = deal ? (contactsById.get(deal.contactId) ?? null) : null;
+  const { notes, createNote, deleteNote } = useDealNotes(dealId ?? undefined);
 
   // Determine the correct board for this deal
   const dealBoard = deal ? (boardsById.get(deal.boardId) ?? activeBoard) : activeBoard;
@@ -314,23 +316,17 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
     }
   };
 
-  const handleAddNote = () => {
-    if (!newNote.trim()) return;
-
-    const noteActivity: Activity = {
-      id: crypto.randomUUID(),
-      dealId: deal.id,
-      dealTitle: deal.title,
-      type: 'NOTE',
-      title: 'Nota Adicionada',
-      description: newNote,
-      date: new Date().toISOString(),
-      user: { name: 'Eu', avatar: 'https://i.pravatar.cc/150?u=me' },
-      completed: true,
-    };
-
-    addActivity(noteActivity);
-    setNewNote('');
+  const handleAddNote = async () => {
+    const content = newNote.trim();
+    if (!content || createNote.isPending) return;
+    try {
+      await createNote.mutateAsync(content);
+      setNewNote('');
+      addToast('Anotação salva no lead.', 'success');
+    } catch (error) {
+      console.error('[DealDetailModal] failed to save note:', error);
+      addToast('Não foi possível salvar a anotação. Tente novamente.', 'error');
+    }
   };
 
   const handleAddProduct = () => {
@@ -424,7 +420,7 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
       className={
         isMobile
           ? 'bg-white dark:bg-dark-card border border-slate-200 dark:border-white/10 w-full h-[100dvh] flex flex-col overflow-hidden pb-[var(--app-safe-area-bottom,0px)]'
-          : 'bg-white dark:bg-dark-card border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200'
+          : 'bg-white dark:bg-dark-card border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl w-full max-w-6xl min-w-0 h-[88vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200'
       }
     >
           {/* HEADER (Stage Bar + Won/Lost) */}
@@ -638,9 +634,9 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
             )}
           </div>
 
-          <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+          <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0 min-w-0">
             {/* Left Sidebar (Static Info + Custom Fields) */}
-            <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-r border-slate-200 dark:border-white/5 p-4 sm:p-6 overflow-y-auto bg-white dark:bg-dark-card max-h-[38vh] md:max-h-none">
+            <div className="w-full md:w-[30%] md:min-w-[280px] md:max-w-[360px] min-w-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-white/5 p-4 sm:p-6 overflow-y-auto bg-white dark:bg-dark-card max-h-[38vh] md:max-h-none">
               <div className="space-y-6">
                 <div>
                   <h3 className="text-xs font-bold text-slate-400 uppercase mb-2 flex items-center gap-2">
@@ -868,7 +864,7 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
             </div>
 
             {/* Right Content (Tabs & Timeline) */}
-            <div className="flex-1 min-h-0 flex flex-col bg-white dark:bg-dark-card">
+            <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-white dark:bg-dark-card">
               <div className="h-14 border-b border-slate-200 dark:border-white/5 flex items-center px-6 shrink-0">
                 <div className="flex gap-6">
                   <button
@@ -907,18 +903,40 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
                         <div />
                         <button
                           onClick={handleAddNote}
-                          disabled={!newNote.trim()}
+                          disabled={!newNote.trim() || createNote.isPending}
                           className="bg-primary-600 hover:bg-primary-500 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition-all"
                         >
-                          <Check size={14} /> Enviar
+                          <Check size={14} /> {createNote.isPending ? 'Salvando...' : 'Salvar anotação'}
                         </button>
                       </div>
                     </div>
 
                     <div className="space-y-3 pl-4 border-l border-slate-200 dark:border-slate-800">
-                      {dealActivities.length === 0 && (
+                      {notes.map(note => (
+                        <article key={note.id} className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 mb-1">Anotação</p>
+                              <p className="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words">{note.content}</p>
+                              <time className="block mt-2 text-[11px] text-slate-400">{new Date(note.created_at).toLocaleString('pt-BR')}</time>
+                            </div>
+                            <button type="button" onClick={async () => {
+                              try {
+                                await deleteNote.mutateAsync(note.id);
+                                addToast('Anotação removida.', 'success');
+                              } catch (error) {
+                                console.error('[DealDetailModal] failed to delete note:', error);
+                                addToast('Não foi possível remover a anotação.', 'error');
+                              }
+                            }} className="shrink-0 text-slate-400 hover:text-red-500" aria-label="Excluir anotação" title="Excluir anotação">
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                      {dealActivities.length === 0 && notes.length === 0 && (
                         <p className="text-sm text-slate-500 italic pl-4">
-                          Nenhuma atividade registrada.
+                          Nenhuma anotação ou atividade registrada.
                         </p>
                       )}
                       {dealActivities.map(activity => (
