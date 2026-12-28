@@ -9,7 +9,6 @@ import {
   useDeleteDeal,
   useAddDealItem,
   useRemoveDealItem,
-  useCreateActivity,
   useUpdateActivity,
   useDeleteActivity,
 } from '@/lib/query/hooks';
@@ -102,10 +101,8 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
   const activeBoard = boards.find(b => b.id === activeBoardId) || boards.find(b => b.isDefault) || boards[0] || null;
   const { data: lifecycleStages = [] } = useLifecycleStages();
 
-  const createActivityMutation = useCreateActivity();
   const updateActivityMutation = useUpdateActivity();
   const deleteActivityMutation = useDeleteActivity();
-  const addActivity = (activity: Omit<import('@/types').Activity, 'id' | 'createdAt'>) => createActivityMutation.mutateAsync({ activity });
   const updateActivity = (id: string, updates: Partial<import('@/types').Activity>) => updateActivityMutation.mutateAsync({ id, updates });
   const deleteActivity = (id: string) => deleteActivityMutation.mutateAsync(id);
   const { data: products = [] } = useActiveProducts();
