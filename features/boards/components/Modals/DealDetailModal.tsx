@@ -702,6 +702,19 @@ export const DealDetailModal: React.FC<DealDetailModalProps> = ({ dealId, isOpen
                         <span className="hidden sm:inline">Mensagem</span>
                       </button>
                     )}
+                    {contact?.whatsappPhone && (
+                      <a
+                        href={`https://wa.me/${contact.whatsappPhone.replace(/\D/g, '')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 rounded-lg transition-colors"
+                        title="Abrir conversa direta no WhatsApp"
+                        aria-label={`Abrir WhatsApp de ${contact.name}`}
+                      >
+                        <MessageSquare size={14} />
+                        <span className="hidden sm:inline">Abrir WhatsApp</span>
+                      </a>
+                    )}
                   </div>
                 </div>
 
