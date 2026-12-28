@@ -13,6 +13,7 @@ import { BusinessUnitsSection } from './components/BusinessUnitsSection';
 import { DataStorageSettings } from './components/DataStorageSettings';
 import { ProductsCatalogManager } from './components/ProductsCatalogManager';
 import { AICenterSettings } from './AICenterSettings';
+import { BrandingSettings } from './components/BrandingSettings';
 
 import { UsersPage } from './UsersPage';
 import { useAuth } from '@/context/AuthContext';
@@ -74,6 +75,7 @@ const GeneralSettings: React.FC<GeneralSettingsProps> = ({ hash, isAdmin }) => {
 
       {isAdmin && (
         <>
+          <BrandingSettings />
           <TagsManager
             availableTags={controller.availableTags}
             newTagName={controller.newTagName}
