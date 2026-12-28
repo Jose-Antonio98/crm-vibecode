@@ -159,6 +159,7 @@ export const useContactsController = () => {
     name: '',
     email: '',
     phone: '',
+    whatsappPhone: '',
     role: '',
     companyName: '',
   });
@@ -177,7 +178,7 @@ export const useContactsController = () => {
       return;
     }
     setEditingContact(null);
-    setFormData({ name: '', email: '', phone: '', role: '', companyName: '' });
+    setFormData({ name: '', email: '', phone: '', whatsappPhone: '', role: '', companyName: '' });
     setIsModalOpen(true);
   };
 
@@ -188,6 +189,7 @@ export const useContactsController = () => {
       name: contact.name,
       email: contact.email,
       phone: contact.phone,
+      whatsappPhone: contact.whatsappPhone || '',
       role: contact.role || '',
       companyName: company?.name || '',
     });
@@ -374,6 +376,9 @@ export const useContactsController = () => {
     const t0 = Date.now();
     setIsSubmittingContact(true);
     const normalizedPhone = normalizePhoneE164(formData.phone);
+    const normalizedWhatsappPhone = formData.whatsappPhone.trim()
+      ? normalizePhoneE164(formData.whatsappPhone)
+      : '';
 
     // Close immediately to avoid "modal close lag" while we wait for Supabase.
     // (TanStack Query does not support onMutate in mutate() call options.)
@@ -418,6 +423,7 @@ export const useContactsController = () => {
             name: formData.name,
             email: formData.email,
             phone: normalizedPhone,
+            whatsappPhone: normalizedWhatsappPhone,
             role: formData.role,
             companyId: companyId,
           },
@@ -436,6 +442,7 @@ export const useContactsController = () => {
           name: formData.name,
           email: formData.email,
           phone: normalizedPhone,
+          whatsappPhone: normalizedWhatsappPhone,
           role: formData.role,
           companyId: companyId || '',
           status: 'ACTIVE',
