@@ -157,6 +157,8 @@ export interface Contact {
   role?: string;
   email: string;
   phone: string;
+  /** Número de WhatsApp confirmado em formato internacional. */
+  whatsappPhone?: string;
   avatar?: string;
   lastInteraction?: string;
   birthDate?: string; // New field for Agentic AI tasks
