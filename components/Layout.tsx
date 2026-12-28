@@ -55,6 +55,7 @@ import { SkipLink } from '@/lib/a11y';
 import { useResponsiveMode } from '@/hooks/useResponsiveMode';
 import { BottomNav, MoreMenuSheet, NavigationRail } from '@/components/navigation';
 import { useUnreadCount } from '@/lib/query/hooks/useConversationsQuery';
+import { supabase } from '@/lib/supabase';
 
 // Lazy load AI Assistant (deprecated - using UIChat now)
 // const AIAssistant = lazy(() => import('./AIAssistant'));
@@ -183,9 +184,34 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   // Hydration safety: `isDebugMode()` reads localStorage. On SSR it is always false.
   // Initialize deterministically and sync on mount to avoid hydration mismatch warnings.
   const [debugEnabled, setDebugEnabled] = useState(false);
+  const [brandName, setBrandName] = useState('NossoCRM');
+  const [brandLogo, setBrandLogo] = useState<string | null>(null);
 
   // Messaging unread count for notification badge
   const { data: unreadMessagesCount = 0 } = useUnreadCount();
+
+  // Organization branding is shared by every account in this installation.
+  useEffect(() => {
+    if (!supabase || !profile?.organization_id) return;
+    let active = true;
+    const loadBranding = async () => {
+      const { data } = await supabase
+        .from('organization_settings')
+        .select('company_name, logo_url')
+        .eq('organization_id', profile.organization_id)
+        .maybeSingle();
+      if (!active) return;
+      setBrandName(data?.company_name?.trim() || 'NossoCRM');
+      setBrandLogo(data?.logo_url || null);
+    };
+    void loadBranding();
+    const refresh = () => { void loadBranding(); };
+    window.addEventListener('organization-branding-updated', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('organization-branding-updated', refresh);
+    };
+  }, [profile?.organization_id]);
 
   useEffect(() => {
     setDebugEnabled(isDebugMode());
@@ -278,11 +304,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       >
         <div className={`h-16 flex items-center border-b border-[var(--color-border-subtle)] transition-all duration-300 px-5 ${sidebarCollapsed ? 'justify-center px-0' : 'justify-between'}`}>
           <div className={`flex items-center transition-all duration-300 ${sidebarCollapsed ? 'gap-0 justify-center' : 'gap-3'}`}>
-            <div className="w-9 h-9 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-primary-500/20 shrink-0" aria-hidden="true">
-              N
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden bg-white/90 shrink-0" aria-hidden="true">
+              {brandLogo ? <img src={brandLogo} alt="" className="h-full w-full object-contain" /> : <span className="bg-gradient-to-br from-primary-500 to-primary-700 h-full w-full flex items-center justify-center text-white font-bold text-lg">N</span>}
             </div>
             <span className={`text-xl font-bold font-display tracking-tight text-slate-900 dark:text-white whitespace-nowrap overflow-hidden transition-all duration-300 ${sidebarCollapsed ? 'w-0 opacity-0' : 'w-auto opacity-100'}`}>
-              NossoCRM
+              {brandName}
             </span>
           </div>
 
