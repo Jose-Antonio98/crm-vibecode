@@ -27,7 +27,7 @@ export function BrandingSettings() {
         return;
       }
       const { data, error } = await supabase
-        .from('organization_settings')
+        .from('organization_branding')
         .select('company_name, logo_url')
         .eq('organization_id', organizationId)
         .maybeSingle();
@@ -66,7 +66,7 @@ export function BrandingSettings() {
       }
 
       const { error } = await supabase
-        .from('organization_settings')
+        .from('organization_branding')
         .upsert({
           organization_id: organizationId,
           company_name: companyName.trim() || null,
