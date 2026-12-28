@@ -180,3 +180,71 @@ CREATE POLICY organization_branding_admin_delete
         AND (storage.foldername(name))[1] = p.organization_id::text
     )
   );
+
+
+-- Storage is outside the public schema and needs its own write restrictions.
+DROP POLICY IF EXISTS storage_demo_readonly_block_insert ON storage.objects;
+CREATE POLICY storage_demo_readonly_block_insert
+  ON storage.objects AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (NOT public.is_demo_readonly_user());
+
+DROP POLICY IF EXISTS storage_demo_readonly_block_update ON storage.objects;
+CREATE POLICY storage_demo_readonly_block_update
+  ON storage.objects AS RESTRICTIVE FOR UPDATE TO authenticated
+  USING (NOT public.is_demo_readonly_user())
+  WITH CHECK (NOT public.is_demo_readonly_user());
+
+DROP POLICY IF EXISTS storage_demo_readonly_block_delete ON storage.objects;
+CREATE POLICY storage_demo_readonly_block_delete
+  ON storage.objects AS RESTRICTIVE FOR DELETE TO authenticated
+  USING (NOT public.is_demo_readonly_user());
+
+-- Permissive policies grant the intended upload operations to organization admins;
+-- the restrictive policies above and below remain mandatory additional checks.
+DROP POLICY IF EXISTS organization_branding_admin_insert_allow ON storage.objects;
+CREATE POLICY organization_branding_admin_insert_allow
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'organization-branding'
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role = 'admin'
+        AND (storage.foldername(name))[1] = p.organization_id::text
+    )
+  );
+
+DROP POLICY IF EXISTS organization_branding_admin_update_allow ON storage.objects;
+CREATE POLICY organization_branding_admin_update_allow
+  ON storage.objects FOR UPDATE TO authenticated
+  USING (
+    bucket_id = 'organization-branding'
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role = 'admin'
+        AND (storage.foldername(name))[1] = p.organization_id::text
+    )
+  )
+  WITH CHECK (
+    bucket_id = 'organization-branding'
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role = 'admin'
+        AND (storage.foldername(name))[1] = p.organization_id::text
+    )
+  );
+
+DROP POLICY IF EXISTS organization_branding_admin_delete_allow ON storage.objects;
+CREATE POLICY organization_branding_admin_delete_allow
+  ON storage.objects FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'organization-branding'
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.role = 'admin'
+        AND (storage.foldername(name))[1] = p.organization_id::text
+    )
+  );
