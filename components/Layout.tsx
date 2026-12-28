@@ -196,7 +196,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     let active = true;
     const loadBranding = async () => {
       const { data } = await supabase
-        .from('organization_settings')
+        .from('organization_branding')
         .select('company_name, logo_url')
         .eq('organization_id', profile.organization_id)
         .maybeSingle();
