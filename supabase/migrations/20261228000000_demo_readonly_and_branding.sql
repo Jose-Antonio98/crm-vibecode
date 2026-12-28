@@ -248,3 +248,93 @@ CREATE POLICY organization_branding_admin_delete_allow
         AND (storage.foldername(name))[1] = p.organization_id::text
     )
   );
+
+
+-- Branding is stored separately from organization_settings because that table
+-- contains provider API keys. Demo visitors must never read those credentials.
+CREATE TABLE IF NOT EXISTS public.organization_branding (
+  organization_id uuid PRIMARY KEY REFERENCES public.organizations(id) ON DELETE CASCADE,
+  company_name text,
+  logo_url text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.organization_branding ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS organization_branding_select ON public.organization_branding;
+CREATE POLICY organization_branding_select
+  ON public.organization_branding FOR SELECT TO authenticated
+  USING (organization_id = public.get_user_org_id());
+
+DROP POLICY IF EXISTS organization_branding_admin_insert ON public.organization_branding;
+CREATE POLICY organization_branding_admin_insert
+  ON public.organization_branding FOR INSERT TO authenticated
+  WITH CHECK (
+    organization_id = public.get_user_org_id()
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.organization_id = organization_branding.organization_id
+        AND p.role = 'admin'
+    )
+  );
+
+DROP POLICY IF EXISTS organization_branding_admin_update ON public.organization_branding;
+CREATE POLICY organization_branding_admin_update
+  ON public.organization_branding FOR UPDATE TO authenticated
+  USING (
+    organization_id = public.get_user_org_id()
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.organization_id = organization_branding.organization_id
+        AND p.role = 'admin'
+    )
+  )
+  WITH CHECK (
+    organization_id = public.get_user_org_id()
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.organization_id = organization_branding.organization_id
+        AND p.role = 'admin'
+    )
+  );
+
+DROP POLICY IF EXISTS organization_branding_admin_delete ON public.organization_branding;
+CREATE POLICY organization_branding_admin_delete
+  ON public.organization_branding FOR DELETE TO authenticated
+  USING (
+    organization_id = public.get_user_org_id()
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND p.organization_id = organization_branding.organization_id
+        AND p.role = 'admin'
+    )
+  );
+
+-- Do not expose organization-wide AI provider credentials to demo accounts.
+DROP POLICY IF EXISTS organization_settings_demo_hide_secrets ON public.organization_settings;
+CREATE POLICY organization_settings_demo_hide_secrets
+  ON public.organization_settings AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (NOT public.is_demo_readonly_user());
+
+-- Preserve any branding values from the initial version of this migration.
+INSERT INTO public.organization_branding (organization_id, company_name, logo_url)
+SELECT organization_id, company_name, logo_url
+FROM public.organization_settings
+WHERE company_name IS NOT NULL OR logo_url IS NOT NULL
+ON CONFLICT (organization_id) DO UPDATE
+SET company_name = EXCLUDED.company_name,
+    logo_url = EXCLUDED.logo_url,
+    updated_at = now();
+
+-- The generic public-schema trigger loop above ran before this table existed.
+DROP TRIGGER IF EXISTS prevent_demo_readonly_write ON public.organization_branding;
+CREATE TRIGGER prevent_demo_readonly_write
+  BEFORE INSERT OR UPDATE OR DELETE ON public.organization_branding
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_demo_readonly_write();
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.organization_branding TO authenticated;
