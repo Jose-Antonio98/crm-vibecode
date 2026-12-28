@@ -288,7 +288,7 @@ export const ContactsList: React.FC<ContactsListProps> = ({
                                             </div>
                                             {contact.whatsappPhone && (
                                                 <a
-                                                    href={`https://wa.me/${contact.whatsappPhone.replace(/\\D/g, '')}`}
+                                                    href={`https://wa.me/${contact.whatsappPhone.replace(/\D/g, '')}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     aria-label={`Abrir WhatsApp de ${contact.name}`}
