@@ -9,6 +9,7 @@ interface ContactFormData {
   name: string;
   email: string;
   phone: string;
+  whatsappPhone: string;
   role: string;
   companyName: string;
 }
@@ -66,6 +67,7 @@ export const ContactFormModal: React.FC<ContactFormModalProps> = ({
       name: fake.name,
       email: fake.email,
       phone: fake.phone,
+      whatsappPhone: '',
       role: fake.role,
       companyName: fake.companyName,
     });
@@ -172,6 +174,22 @@ export const ContactFormModal: React.FC<ContactFormModalProps> = ({
                 onChange={e => setFormData({ ...formData, role: e.target.value })}
               />
             </div>
+          </div>
+          <div>
+            <label htmlFor="contact-whatsapp" className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              WhatsApp confirmado
+            </label>
+            <input
+              id="contact-whatsapp"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              className="w-full bg-slate-50 dark:bg-black/20 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
+              placeholder="+5511999999999"
+              value={formData.whatsappPhone}
+              onChange={e => setFormData({ ...formData, whatsappPhone: e.target.value })}
+            />
+            <p className="text-[10px] text-slate-400 mt-1">Informe somente se este número realmente recebe mensagens pelo WhatsApp.</p>
           </div>
           <div>
             <label htmlFor="contact-company" className="block text-xs font-bold text-slate-500 uppercase mb-1">
