@@ -65,6 +65,8 @@ export const dealsViewQueryFn = async (
       companyName: company?.name || 'Sem empresa',
       contactName: contact?.name || 'Sem contato',
       contactEmail: contact?.email || '',
+      contactPhone: contact?.phone || '',
+      contactWhatsappPhone: contact?.whatsappPhone || '',
       stageLabel: stageMap.get(deal.status) || 'Estágio não identificado',
     };
   });
