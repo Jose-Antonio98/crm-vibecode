@@ -60,7 +60,7 @@ const DealCardComponent: React.FC<DealCardProps> = ({
 }) => {
   const [localDragging, setLocalDragging] = useState(false);
   const isClosed = isDealClosed(deal);
-  const whatsappNumber = (deal.contactWhatsappPhone || deal.contactPhone || '').replace(/\\D/g, '');
+  const whatsappNumber = (deal.contactWhatsappPhone || deal.contactPhone || '').replace(/\D/g, '');
   const whatsappNumberWithCountryCode =
     whatsappNumber.length === 10 || whatsappNumber.length === 11
       ? `55${whatsappNumber}`
