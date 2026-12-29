@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { DealView } from '@/types';
-import { Building2, Hourglass, Phone, Trophy, XCircle } from 'lucide-react';
+import { Building2, Hourglass, MessageCircle, Phone, Trophy, XCircle } from 'lucide-react';
 import { ActivityStatusIcon } from './ActivityStatusIcon';
 import { priorityAriaLabelPtBr } from '@/lib/utils/priority';
 
@@ -60,6 +60,14 @@ const DealCardComponent: React.FC<DealCardProps> = ({
 }) => {
   const [localDragging, setLocalDragging] = useState(false);
   const isClosed = isDealClosed(deal);
+  const whatsappNumber = (deal.contactWhatsappPhone || deal.contactPhone || '').replace(/\\D/g, '');
+  const whatsappNumberWithCountryCode =
+    whatsappNumber.length === 10 || whatsappNumber.length === 11
+      ? `55${whatsappNumber}`
+      : whatsappNumber;
+  const whatsappUrl = whatsappNumberWithCountryCode
+    ? `https://wa.me/${whatsappNumberWithCountryCode}`
+    : '';
 
   const handleToggleMenu = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -164,7 +172,7 @@ const DealCardComponent: React.FC<DealCardProps> = ({
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          if (!(e.target as HTMLElement).closest('button')) {
+          if (!(e.target as HTMLElement).closest('button, a')) {
             onSelect(deal.id);
           }
         }
@@ -235,14 +243,29 @@ const DealCardComponent: React.FC<DealCardProps> = ({
       <p className="text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
         <Building2 size={10} aria-hidden="true" /> {deal.companyName}
       </p>
-      {deal.contactPhone && (
-        <p className="text-xs text-slate-600 dark:text-slate-300 mb-3 flex items-center gap-1.5">
-          <Phone size={11} aria-hidden="true" />
-          <span>{deal.contactPhone}</span>
-          {deal.contactWhatsappPhone && (
-            <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">WhatsApp</span>
+      {(deal.contactPhone || deal.contactWhatsappPhone) && (
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-xs text-slate-600 dark:text-slate-300 flex min-w-0 items-center gap-1.5">
+            <Phone size={11} aria-hidden="true" />
+            <span className="truncate">{deal.contactWhatsappPhone || deal.contactPhone}</span>
+          </p>
+          {whatsappUrl && (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Abrir conversa no WhatsApp com ${deal.contactName || 'contato'}`}
+              title="Conversar pelo WhatsApp"
+              onClick={e => e.stopPropagation()}
+              onMouseDown={e => e.stopPropagation()}
+              draggable={false}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-green-600 px-2 py-1 text-[11px] font-semibold text-white shadow-sm transition-colors hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+            >
+              <MessageCircle size={12} aria-hidden="true" />
+              WhatsApp
+            </a>
           )}
-        </p>
+        </div>
       )}
 
       <div className="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-white/5">
