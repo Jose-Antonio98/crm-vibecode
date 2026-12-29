@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { DealView } from '@/types';
-import { Building2, Hourglass, Trophy, XCircle } from 'lucide-react';
+import { Building2, Hourglass, Phone, Trophy, XCircle } from 'lucide-react';
 import { ActivityStatusIcon } from './ActivityStatusIcon';
 import { priorityAriaLabelPtBr } from '@/lib/utils/priority';
 
@@ -232,9 +232,18 @@ const DealCardComponent: React.FC<DealCardProps> = ({
       >
         {deal.title}
       </h4>
-      <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-1">
+      <p className="text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
         <Building2 size={10} aria-hidden="true" /> {deal.companyName}
       </p>
+      {deal.contactPhone && (
+        <p className="text-xs text-slate-600 dark:text-slate-300 mb-3 flex items-center gap-1.5">
+          <Phone size={11} aria-hidden="true" />
+          <span>{deal.contactPhone}</span>
+          {deal.contactWhatsappPhone && (
+            <span className="text-[10px] text-green-600 dark:text-green-400 font-medium">WhatsApp</span>
+          )}
+        </p>
+      )}
 
       <div className="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-white/5">
         <div className="flex items-center gap-2">
