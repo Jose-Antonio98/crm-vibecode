@@ -254,6 +254,10 @@ export interface DealView extends Deal {
   clientCompanyName?: string; // Name of the CRM client company
   contactName: string;
   contactEmail: string;
+  /** Telefone geral do contato associado ao negócio. */
+  contactPhone?: string;
+  /** WhatsApp do contato, quando confirmado. */
+  contactWhatsappPhone?: string;
   /** Nome/label do estágio atual (resolvido a partir do status UUID) */
   stageLabel: string;
 
