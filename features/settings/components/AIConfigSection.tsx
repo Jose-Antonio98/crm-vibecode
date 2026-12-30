@@ -4,6 +4,7 @@ import { Bot, Key, CheckCircle, AlertCircle, Loader2, Save, Trash2, ChevronDown,
 import { useToast } from '@/context/ToastContext';
 import { useAuth } from '@/context/AuthContext';
 import type { AIModelInfo } from '@/app/api/ai/models/route';
+import { AI_DEFAULT_MODELS } from '@/lib/ai/defaults';
 
 // Função para validar API key Gemini fazendo uma chamada real à API
 async function validateApiKey(apiKey: string, model: string): Promise<{ valid: boolean; error?: string }> {
@@ -137,7 +138,9 @@ export const AIConfigSection: React.FC = () => {
         setIsValidating(true);
         setValidationError(null);
 
-        const result = await validateApiKey(localApiKey, aiModel);
+        // A validação da chave não deve depender do modelo salvo na organização,
+        // que pode estar desatualizado ou indisponível. Use sempre o modelo padrão atual.
+        const result = await validateApiKey(localApiKey, AI_DEFAULT_MODELS.google);
 
         setIsValidating(false);
 
